@@ -56,7 +56,7 @@ A strong laboratory simulation makes its approximations explicit so learners do 
 - **Offline-ready:** Works directly from disk or via any static HTTP server.
 
 ```bash
-git clone [https://github.com/amurlaniakea/Enzyme-Lab.git](https://github.com/amurlaniakea/Enzyme-Lab.git)
+git clone https://github.com/amurlaniakea/Enzyme-Lab.git
 cd Enzyme-Lab
 python3 -m http.server 8000
 ```
