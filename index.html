@@ -1,0 +1,1954 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com> -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enzyme-Lab — Michaelis-Menten</title>
+  <!-- Load Tailwind CSS for responsive layout and utility helpers -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', '"Courier New"', 'monospace'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', '"Courier New"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* High-fidelity monospace tokens for both standard Dark and Light themes */
+    :root,
+    :root[data-theme="dark"] {
+      --bg-page: #070b12;
+      --bg-header: #080d17;
+      --bg-motto: #060911;
+      --bg-panel-top: rgba(16, 24, 40, 0.95);
+      --bg-panel-bottom: rgba(11, 17, 29, 0.98);
+      --bg-subpanel: rgba(10, 16, 28, 0.88);
+      --bg-elevated: #121b2e;
+      --bg-canvas: #050911;
+      --bg-chart: #060a13;
+      --border-hairline: #1e2d47;
+      --border-bright: #2c4166;
+      --text-primary: #e8eef8;
+      --text-secondary: #93a6c4;
+      --text-muted: #6e82a3;
+      --accent-primary: #22d3ee;
+      --accent-secondary: #818cf8;
+      --slider-track: #1a263d;
+      --slider-border: #283a59;
+      --shadow-panel: 0 10px 30px -12px rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(148, 163, 184, 0.06);
+      --geo-primary-stroke: rgba(34, 211, 238, 0.25);
+      --geo-primary-glow: rgba(34, 211, 238, 0.68);
+      --geo-secondary-stroke: rgba(129, 140, 248, 0.16);
+      --geo-secondary-glow: rgba(129, 140, 248, 0.48);
+      --chart-grid: rgba(148, 163, 184, 0.14);
+      --chart-axis: #475569;
+      --chart-label: #94a3b8;
+      --chart-ref: #64748b;
+      --chart-curve: #22d3ee;
+      --chart-glow: rgba(34, 211, 238, 0.48);
+      --sig-red: #ef4444;
+      --sig-yellow: #eab308;
+    }
+
+    :root[data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-header: #ffffff;
+      --bg-motto: #e2e8f0;
+      --bg-panel-top: #ffffff;
+      --bg-panel-bottom: #f8fafc;
+      --bg-subpanel: #f1f5f9;
+      --bg-elevated: #e2e8f0;
+      --bg-canvas: #f8fafc;
+      --bg-chart: #ffffff;
+      --border-hairline: #cbd5e1;
+      --border-bright: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent-primary: #0284c7;
+      --accent-secondary: #4f46e5;
+      --slider-track: #cbd5e1;
+      --slider-border: #94a3b8;
+      --shadow-panel: 0 8px 24px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+      --geo-primary-stroke: rgba(2, 132, 199, 0.28);
+      --geo-primary-glow: rgba(14, 165, 233, 0.55);
+      --geo-secondary-stroke: rgba(79, 70, 229, 0.18);
+      --geo-secondary-glow: rgba(99, 102, 241, 0.42);
+      --chart-grid: rgba(15, 23, 42, 0.1);
+      --chart-axis: #64748b;
+      --chart-label: #334155;
+      --chart-ref: #94a3b8;
+      --chart-curve: #0284c7;
+      --chart-glow: rgba(2, 132, 199, 0.35);
+      --sig-red: #dc2626;
+      --sig-yellow: #ca8a04;
+    }
+
+    html, body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .lab-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .lab-motto-bar {
+      background-color: var(--bg-motto);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .lab-panel {
+      background: linear-gradient(180deg, var(--bg-panel-top) 0%, var(--bg-panel-bottom) 100%);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-panel);
+    }
+
+    .lab-subpanel {
+      background-color: var(--bg-subpanel);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .lab-elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .lab-canvas-shell {
+      background-color: var(--bg-canvas);
+    }
+
+    .lab-chart-shell {
+      background-color: var(--bg-chart);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .lab-text-primary {
+      color: var(--text-primary);
+    }
+
+    .lab-text-secondary {
+      color: var(--text-secondary);
+    }
+
+    .lab-text-muted {
+      color: var(--text-muted);
+    }
+
+    .lab-border {
+      border-color: var(--border-hairline);
+    }
+
+    .lab-btn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      border: 1px solid var(--border-bright);
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .lab-btn:hover {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.16);
+    }
+
+    .lab-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Monospace range slider styling adapted to dark/light variables */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--slider-track);
+      border: 1px solid var(--slider-border);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: var(--accent-primary);
+      border: 2px solid var(--bg-header);
+      box-shadow: 0 0 10px var(--chart-glow);
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+      box-shadow: 0 0 14px var(--chart-glow);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--slider-track);
+      border: 1px solid var(--slider-border);
+    }
+    input[type="range"]::-moz-range-thumb {
+      background-color: var(--accent-primary);
+      border: 2px solid var(--bg-header);
+      box-shadow: 0 0 10px var(--chart-glow);
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+    }
+
+    .sig-magopredator {
+      color: var(--sig-red);
+    }
+
+    .sig-spain {
+      color: var(--sig-yellow);
+    }
+  </style>
+</head>
+<body class="font-mono antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header Bar with Centered Top-Line Motto, Brand Identity, Theme Toggle, and ES | FR | EN Switcher -->
+  <header class="sticky top-0 z-20 backdrop-blur lab-header">
+    <!-- First Line: Centered Motto -->
+    <div class="lab-motto-bar px-4 py-1.5 text-center">
+      <p class="text-[11px] sm:text-xs font-mono tracking-wide lab-text-primary">
+        «Tecnósfera al servicio de la Biósfera.» — «La Paz Es El Camino.»
+      </p>
+    </div>
+
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Custom inline SVG scientific enzyme emblem -->
+        <div class="w-9 h-9 rounded-xl lab-elevated flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-5 h-5 text-cyan-500 dark:text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3a9 9 0 1 0 9 9h-5.5a3.5 3.5 0 1 1 0-7H21" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18.5" cy="8.5" r="2" fill="#2dd4bf" stroke="none"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 data-i18n="appTitle" class="text-base sm:text-lg font-bold tracking-tight lab-text-primary truncate">
+              Enzyme-Lab
+            </h1>
+            <span data-i18n="appBadge" class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30">
+              Michaelis-Menten
+            </span>
+          </div>
+          <p data-i18n="appSubtitle" class="text-xs lab-text-secondary truncate">
+            Simulación cinética de colisiones moleculares e inhibición enzimática
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Dark/Light Theme Toggle + Language Selector (ES | FR | EN) -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Standard Modern Dark / Light Mode Toggle -->
+        <button
+          id="btnThemeToggle"
+          type="button"
+          aria-label="Toggle dark or light theme"
+          class="lab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold lab-elevated lab-text-primary cursor-pointer"
+        >
+          <span id="themeIcon" aria-hidden="true">☀</span>
+          <span id="themeLabel">Light</span>
+        </button>
+
+        <!-- Language Selector (ES | FR | EN) -->
+        <div class="flex items-center gap-1.5">
+          <span data-i18n="langLabel" class="hidden sm:inline text-xs font-medium lab-text-secondary">
+            Idioma:
+          </span>
+          <div role="group" aria-label="Language selector" class="inline-flex rounded-xl lab-subpanel p-1">
+            <button type="button" data-lang-btn="es" class="lang-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
+              ES
+            </button>
+            <button type="button" data-lang-btn="fr" class="lang-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
+              FR
+            </button>
+            <button type="button" data-lang-btn="en" class="lang-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
+              EN
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Top Row: Simulation Canvas + Controls & Kinetics Chart -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- Left / Center Column: Particle Simulation Chamber & Live Readouts (7 cols on xl) -->
+      <section class="xl:col-span-7 lab-panel rounded-2xl overflow-hidden flex flex-col">
+        <!-- Chamber Header & Playback Toolbar -->
+        <div class="px-4 py-3 border-b lab-border lab-subpanel flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse" id="statusDot"></span>
+            <h2 data-i18n="chamberTitle" class="text-sm font-semibold lab-text-primary">
+              Cámara de Reacción (2D)
+            </h2>
+            <span id="envStatusBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/35">
+              Óptimo
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnPlayPause" type="button" class="lab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-200 hover:bg-cyan-500/25 cursor-pointer">
+              Pausa
+            </button>
+            <button id="btnStep" type="button" class="lab-btn px-3 py-1.5 text-xs font-semibold rounded-lg lab-elevated lab-text-primary cursor-pointer">
+              Paso
+            </button>
+            <button id="btnReset" type="button" class="lab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35 hover:bg-rose-500/25 cursor-pointer">
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Counters Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x lab-border border-b lab-subpanel text-center">
+          <div class="p-2.5">
+            <div class="text-[11px] font-medium text-indigo-600 dark:text-indigo-300 flex items-center justify-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span>
+              <span data-i18n="metricFreeE">[E] Libre</span>
+            </div>
+            <div id="statFreeE" class="text-base font-mono font-bold lab-text-primary mt-0.5 tabular-nums">0</div>
+          </div>
+
+          <div class="p-2.5">
+            <div class="text-[11px] font-medium text-teal-600 dark:text-teal-300 flex items-center justify-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-500 inline-block"></span>
+              <span data-i18n="metricFreeS">[S] Libre</span>
+            </div>
+            <div id="statFreeS" class="text-base font-mono font-bold lab-text-primary mt-0.5 tabular-nums">0</div>
+          </div>
+
+          <div class="p-2.5">
+            <div class="text-[11px] font-medium text-amber-600 dark:text-amber-300 flex items-center justify-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+              <span data-i18n="metricES">[ES] Complejo</span>
+            </div>
+            <div id="statES" class="text-base font-mono font-bold lab-text-primary mt-0.5 tabular-nums">0</div>
+          </div>
+
+          <div class="p-2.5">
+            <div class="text-[11px] font-medium text-rose-600 dark:text-rose-300 flex items-center justify-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-purple-500 inline-block"></span>
+              <span data-i18n="metricInh">[I] Comp / No-Comp</span>
+            </div>
+            <div id="statInh" class="text-base font-mono font-bold lab-text-primary mt-0.5 tabular-nums">0 / 0</div>
+          </div>
+
+          <div class="p-2.5 col-span-2 sm:col-span-1 lab-elevated">
+            <div class="text-[11px] font-medium text-cyan-600 dark:text-cyan-300" data-i18n="metricRate">
+              Tasa v (inst.)
+            </div>
+            <div id="statRate" class="text-base font-mono font-bold lab-text-primary mt-0.5 tabular-nums">0.00</div>
+            <div id="statActivity" class="text-[10px] font-mono lab-text-muted tabular-nums">act: 100%</div>
+          </div>
+        </div>
+
+        <!-- Responsive Canvas Container with Neon Geodesic Grid -->
+        <div class="relative w-full h-[360px] sm:h-[420px] lab-canvas-shell">
+          <canvas id="simCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- Colorblind-Friendly Visual Legend -->
+        <div class="px-4 py-2.5 lab-subpanel border-t lab-border flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs lab-text-secondary">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-indigo-500 border border-indigo-300/70 inline-block"></span>
+            <span data-i18n="legendEnzyme">Enzima libre (sitio activo)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-teal-400 border border-teal-200/70 inline-block"></span>
+            <span data-i18n="legendSubstrate">Sustrato libre</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-amber-400 border border-amber-200/70 inline-block"></span>
+            <span data-i18n="legendES">Complejo ES (catálisis)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rotate-45 bg-rose-500 border border-rose-300/70 inline-block"></span>
+            <span data-i18n="legendComp">Inhibidor competitivo</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-xs bg-purple-500 border border-purple-300/70 inline-block"></span>
+            <span data-i18n="legendNonComp">Inhibidor no competitivo</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 border border-sky-200 inline-block"></span>
+            <span data-i18n="legendProduct">Producto (se recicla)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Controls & Real-Time Michaelis-Menten Curve (5 cols on xl) -->
+      <div class="xl:col-span-5 space-y-5">
+
+        <!-- Michaelis-Menten Kinetics Chart Card -->
+        <section class="lab-panel rounded-2xl p-4">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <h2 data-i18n="chartTitle" class="text-sm font-semibold lab-text-primary">
+                Curva de Saturación de Michaelis-Menten
+              </h2>
+              <p data-i18n="chartCaption" class="text-xs lab-text-secondary">
+                Velocidad inicial/instantánea (v) frente a concentración de sustrato [S]
+              </p>
+            </div>
+            <div class="text-right font-mono text-[11px] lab-text-secondary lab-subpanel px-2.5 py-1 rounded-lg shrink-0">
+              <div>V<sub>max,ap</sub>: <span id="valVmaxApp" class="font-semibold text-cyan-600 dark:text-cyan-300">--</span></div>
+              <div>K<sub>m,ap</sub>: <span id="valKmApp" class="font-semibold text-indigo-600 dark:text-indigo-300">--</span></div>
+            </div>
+          </div>
+
+          <div class="w-full h-[215px] rounded-xl lab-chart-shell overflow-hidden">
+            <canvas id="chartCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Chart Legend -->
+          <div class="mt-2 pt-2 border-t lab-border flex flex-wrap items-center justify-between gap-2 text-[11px] lab-text-muted">
+            <div class="flex items-center gap-1.5">
+              <span class="w-4 h-0.5 bg-slate-400 border-b border-dashed border-slate-500 inline-block"></span>
+              <span data-i18n="legendRefCurve">Referencia sin inhibidor</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-4 h-0.5 bg-cyan-500 dark:bg-cyan-400 inline-block"></span>
+              <span data-i18n="legendModCurve">Curva modulada actual</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-500 inline-block"></span>
+              <span data-i18n="legendOpPoint">Estado actual</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Experimental Controls Panel -->
+        <section class="lab-panel rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between border-b lab-border pb-2.5">
+            <h2 data-i18n="controlsTitle" class="text-sm font-semibold lab-text-primary">
+              Controles Experimentales
+            </h2>
+            <button id="btnClearInhibitors" type="button" class="text-xs font-medium text-cyan-600 dark:text-cyan-300 hover:underline underline-offset-2 cursor-pointer">
+              Limpiar inhibidores
+            </button>
+          </div>
+
+          <!-- Substrate & Enzyme Add/Adjust Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Substrate -->
+            <div class="p-3 rounded-xl lab-subpanel space-y-2">
+              <div class="flex items-center justify-between">
+                <label data-i18n="ctrlSubstrate" class="text-xs font-semibold text-teal-600 dark:text-teal-300">
+                  Sustrato [S]
+                </label>
+                <span id="countSubstrateLabel" class="text-xs font-mono font-bold text-teal-600 dark:text-teal-300 tabular-nums">0</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button data-add-s="5" type="button" class="lab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-200 cursor-pointer">
+                  +5
+                </button>
+                <button data-add-s="15" type="button" class="lab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-200 cursor-pointer">
+                  +15
+                </button>
+                <button data-clear-s type="button" class="lab-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg lab-elevated text-teal-700 dark:text-teal-300 cursor-pointer">
+                  0
+                </button>
+              </div>
+            </div>
+
+            <!-- Enzyme -->
+            <div class="p-3 rounded-xl lab-subpanel space-y-2">
+              <div class="flex items-center justify-between">
+                <label data-i18n="ctrlEnzyme" class="text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+                  Enzima [E]<sub>0</sub>
+                </label>
+                <span id="countEnzymeLabel" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-300 tabular-nums">0</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button data-add-e="2" type="button" class="lab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 cursor-pointer">
+                  +2
+                </button>
+                <button data-add-e="6" type="button" class="lab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 cursor-pointer">
+                  +6
+                </button>
+                <button data-clear-e type="button" class="lab-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg lab-elevated text-indigo-700 dark:text-indigo-300 cursor-pointer">
+                  0
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- pH Slider -->
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="phSlider" data-i18n="ctrlPh" class="font-semibold lab-text-primary">
+                pH del medio (óptimo ~7.0)
+              </label>
+              <div class="flex items-center gap-2">
+                <span id="phBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/35">
+                  Óptimo
+                </span>
+                <span id="phValue" class="font-mono font-bold lab-text-primary tabular-nums">7.0</span>
+              </div>
+            </div>
+            <input id="phSlider" type="range" min="3.0" max="11.0" step="0.1" value="7.0" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono lab-text-muted">
+              <span>3.0 (Ácido)</span>
+              <span>7.0</span>
+              <span>11.0 (Básico)</span>
+            </div>
+          </div>
+
+          <!-- Temperature Slider -->
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="tempSlider" data-i18n="ctrlTemp" class="font-semibold lab-text-primary">
+                Temperatura (óptima ~37 °C)
+              </label>
+              <div class="flex items-center gap-2">
+                <span id="tempBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/35">
+                  Óptima
+                </span>
+                <span id="tempValue" class="font-mono font-bold lab-text-primary tabular-nums">37 °C</span>
+              </div>
+            </div>
+            <input id="tempSlider" type="range" min="5" max="65" step="1" value="37" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono lab-text-muted">
+              <span>5 °C</span>
+              <span>37 °C</span>
+              <span>65 °C (Desnat.)</span>
+            </div>
+          </div>
+
+          <!-- Inhibitors Section -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <!-- Competitive Inhibitor -->
+            <div class="p-3 rounded-xl lab-subpanel space-y-2">
+              <div class="flex items-center justify-between">
+                <span data-i18n="ctrlCompInh" class="text-xs font-semibold text-rose-600 dark:text-rose-300">
+                  Inh. Competitivo
+                </span>
+                <span id="countCompLabel" class="text-xs font-mono font-bold text-rose-600 dark:text-rose-300 tabular-nums">0</span>
+              </div>
+              <p data-i18n="descCompInh" class="text-[11px] lab-text-secondary leading-snug">
+                Bloquea sitio activo; sube K<sub>m,ap</sub> sin cambiar V<sub>max</sub>.
+              </p>
+              <div class="flex items-center gap-1.5">
+                <button id="btnAddComp" type="button" class="lab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-200 cursor-pointer">
+                  +4
+                </button>
+                <button id="btnSubComp" type="button" class="lab-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg lab-elevated text-rose-700 dark:text-rose-300 cursor-pointer">
+                  -4
+                </button>
+              </div>
+            </div>
+
+            <!-- Non-Competitive Inhibitor -->
+            <div class="p-3 rounded-xl lab-subpanel space-y-2">
+              <div class="flex items-center justify-between">
+                <span data-i18n="ctrlNonCompInh" class="text-xs font-semibold text-purple-600 dark:text-purple-300">
+                  Inh. No Competitivo
+                </span>
+                <span id="countNonCompLabel" class="text-xs font-mono font-bold text-purple-600 dark:text-purple-300 tabular-nums">0</span>
+              </div>
+              <p data-i18n="descNonCompInh" class="text-[11px] lab-text-secondary leading-snug">
+                Sitio alostérico (E o ES); baja V<sub>max,ap</sub> sin alterar K<sub>m</sub>.
+              </p>
+              <div class="flex items-center gap-1.5">
+                <button id="btnAddNonComp" type="button" class="lab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg bg-purple-500/15 text-purple-700 dark:text-purple-200 cursor-pointer">
+                  +4
+                </button>
+                <button id="btnSubNonComp" type="button" class="lab-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg lab-elevated text-purple-700 dark:text-purple-300 cursor-pointer">
+                  -4
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- Didactic Note Section: Simplification vs. Macromolecular Chaos -->
+    <section class="lab-panel rounded-2xl p-5">
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-3 pb-3 border-b lab-border">
+        <div>
+          <span data-i18n="didacticTag" class="inline-block text-[11px] font-mono font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 mb-1.5">
+            Enfoque Didáctico
+          </span>
+          <h2 data-i18n="didacticTitle" class="text-base font-bold lab-text-primary">
+            Simplificación del modelo frente al caos macromolecular real
+          </h2>
+        </div>
+        <p data-i18n="didacticIntro" class="text-xs lab-text-secondary max-w-xl leading-relaxed">
+          Esta simulación ilustra el mecanismo cinético de Michaelis-Menten mediante colisiones discretas en 2D. Para interpretar correctamente los resultados, ten en cuenta las siguientes simplificaciones respecto a una célula real:
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+        <div class="lab-subpanel p-3.5 rounded-xl space-y-1.5">
+          <h3 data-i18n="card1Title" class="text-xs font-bold text-cyan-700 dark:text-cyan-200">
+            1. Esferas 2D vs. proteínas 3D flexibles
+          </h3>
+          <p data-i18n="card1Body" class="text-xs lab-text-secondary leading-relaxed">
+            Las enzimas y sustratos se modelan como partículas rígidas en un plano con orientación simplificada, omitiendo cambios conformacionales inducidos, dinámica tridimensional y capas de solvatación estructuradas.
+          </p>
+        </div>
+
+        <div class="lab-subpanel p-3.5 rounded-xl space-y-1.5">
+          <h3 data-i18n="card2Title" class="text-xs font-bold text-cyan-700 dark:text-cyan-200">
+            2. Conteos discretos vs. aproximaciones continuas
+          </h3>
+          <p data-i18n="card2Body" class="text-xs lab-text-secondary leading-relaxed">
+            Aquí observas fluctuaciones estocásticas con decenas de partículas, mientras que la ecuación clásica de Michaelis-Menten asume grandes poblaciones continuas y estado cuasi-estacionario (d[ES]/dt ≈ 0).
+          </p>
+        </div>
+
+        <div class="lab-subpanel p-3.5 rounded-xl space-y-1.5">
+          <h3 data-i18n="card3Title" class="text-xs font-bold text-cyan-700 dark:text-cyan-200">
+            3. Curvas ideales de pH y temperatura
+          </h3>
+          <p data-i18n="card3Body" class="text-xs lab-text-secondary leading-relaxed">
+            El efecto del pH y la temperatura se representa mediante funciones paramétricas compactas; en realidad intervienen múltiples residuos ionizables con distintos pK<sub>a</sub>, cooperatividad térmica y desnaturalización progresiva.
+          </p>
+        </div>
+
+        <div class="lab-subpanel p-3.5 rounded-xl space-y-1.5">
+          <h3 data-i18n="card4Title" class="text-xs font-bold text-cyan-700 dark:text-cyan-200">
+            4. Citoplasma congestionado y compartimentación
+          </h3>
+          <p data-i18n="card4Body" class="text-xs lab-text-secondary leading-relaxed">
+            El interior celular es un entorno denso ("macromolecular crowding") con difusión anómala, rutas metabólicas acopladas, andamiajes proteicos y concentraciones locales muy distintas a las de una cubeta diluida.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer with Signature MagoPredator (red) SPAIN (yellow) -->
+  <footer class="lab-motto-bar py-3.5 px-4 sm:px-6">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs lab-text-secondary">
+      <span data-i18n="footerNote">Enzyme-Lab · Michaelis-Menten Kinetics Simulator</span>
+      <span class="font-bold tracking-wider">
+        <span class="sig-magopredator">MagoPredator</span> <span class="sig-spain">SPAIN</span>
+      </span>
+    </div>
+  </footer>
+
+  <!-- Inline Message Toast for non-blocking feedback (never alert()) -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-30 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 lab-elevated lab-text-primary text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg">
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    /**
+     * Enzyme-Lab: Zero-dependency HTML5 Canvas simulation of Michaelis-Menten enzyme kinetics.
+     * Supports instant localization in Spanish (ES), French (FR), and English (EN)
+     * plus a standard Dark / Light theme toggle.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. LOCALIZATION DICTIONARY (ES | FR | EN)
+      // =========================================================================
+      const TRANSLATIONS = {
+        es: {
+          appTitle: 'Enzyme-Lab',
+          appBadge: 'Michaelis-Menten',
+          appSubtitle: 'Simulación cinética de colisiones moleculares e inhibición enzimática',
+          langLabel: 'Idioma:',
+          themeDark: 'Oscuro',
+          themeLight: 'Claro',
+          chamberTitle: 'Cámara de Reacción (2D)',
+          play: 'Reproducir',
+          pause: 'Pausa',
+          step: 'Paso',
+          reset: 'Reiniciar',
+          metricFreeE: '[E] Libre',
+          metricFreeS: '[S] Libre',
+          metricES: '[ES] Complejo',
+          metricInh: '[I] Comp / No-Comp',
+          metricRate: 'Tasa v (inst.)',
+          legendEnzyme: 'Enzima libre (sitio activo)',
+          legendSubstrate: 'Sustrato libre',
+          legendES: 'Complejo ES (catálisis)',
+          legendComp: 'Inhibidor competitivo',
+          legendNonComp: 'Inhibidor no competitivo',
+          legendProduct: 'Producto (se recicla)',
+          chartTitle: 'Curva de Saturación de Michaelis-Menten',
+          chartCaption: 'Velocidad (v) frente a concentración de sustrato [S]',
+          legendRefCurve: 'Referencia (pH 7, 37 °C, sin I)',
+          legendModCurve: 'Curva modulada actual',
+          legendOpPoint: 'Estado actual',
+          controlsTitle: 'Controles Experimentales',
+          clearInhibitors: 'Limpiar inhibidores',
+          ctrlSubstrate: 'Sustrato [S]',
+          ctrlEnzyme: 'Enzima [E]₀',
+          ctrlPh: 'pH del medio (óptimo ~7.0)',
+          ctrlTemp: 'Temperatura (óptima ~37 °C)',
+          ctrlCompInh: 'Inh. Competitivo',
+          descCompInh: 'Bloquea sitio activo; sube Kₘ,ₐₚ sin cambiar Vₘₐₓ.',
+          ctrlNonCompInh: 'Inh. No Competitivo',
+          descNonCompInh: 'Sitio alostérico (E o ES); baja Vₘₐₓ,ₐₚ sin alterar Kₘ.',
+          badgeOptimal: 'Óptimo',
+          badgeSuboptimal: 'Subóptimo',
+          badgeAcid: 'Estrés ácido',
+          badgeBasic: 'Estrés básico',
+          badgeCold: 'Cinética lenta',
+          badgeDenat: 'Desnaturalización',
+          badgePaused: 'Pausado',
+          didacticTag: 'Enfoque Didáctico',
+          didacticTitle: 'Simplificación del modelo frente al caos macromolecular real',
+          didacticIntro: 'Esta simulación ilustra la cinética de Michaelis-Menten mediante colisiones discretas en 2D. Ten en cuenta estas simplificaciones frente a una célula real:',
+          card1Title: '1. Esferas 2D vs. proteínas 3D flexibles',
+          card1Body: 'Las enzimas y sustratos se modelan como partículas rígidas en un plano con orientación simplificada, omitiendo cambios conformacionales inducidos, dinámica 3D y capas de solvatación estructuradas.',
+          card2Title: '2. Conteos discretos vs. aproximaciones continuas',
+          card2Body: 'Aquí observas fluctuaciones estocásticas con decenas de partículas, mientras que la ecuación clásica de Michaelis-Menten asume poblaciones continuas grandes y estado cuasi-estacionario (d[ES]/dt ≈ 0).',
+          card3Title: '3. Curvas ideales de pH y temperatura',
+          card3Body: 'El pH y la temperatura actúan mediante funciones paramétricas compactas; en realidad intervienen múltiples residuos ionizables con distintos pKₐ, cooperatividad térmica y desnaturalización gradual.',
+          card4Title: '4. Citoplasma congestionado y compartimentación',
+          card4Body: 'La célula es un entorno denso ("macromolecular crowding") con difusión restringida, rutas metabólicas acopladas, andamiajes proteicos y concentraciones locales distintas a las de una cubeta diluida.',
+          footerNote: 'Enzyme-Lab · Simulador Cinético de Michaelis-Menten',
+          toastReset: 'Simulación reiniciada a condiciones estándar.',
+          toastInhCleared: 'Inhibidores eliminados de la cámara.',
+          toastCapReached: 'Límite de partículas alcanzado para mantener fluidez.'
+        },
+        fr: {
+          appTitle: 'Enzyme-Lab',
+          appBadge: 'Michaelis-Menten',
+          appSubtitle: 'Simulation cinétique des collisions moléculaires et de l’inhibition enzymatique',
+          langLabel: 'Langue :',
+          themeDark: 'Sombre',
+          themeLight: 'Clair',
+          chamberTitle: 'Chambre de Réaction (2D)',
+          play: 'Lecture',
+          pause: 'Pause',
+          step: 'Pas',
+          reset: 'Réinitialiser',
+          metricFreeE: '[E] Libre',
+          metricFreeS: '[S] Libre',
+          metricES: '[ES] Complexe',
+          metricInh: '[I] Comp / Non-Comp',
+          metricRate: 'Vitesse v (inst.)',
+          legendEnzyme: 'Enzyme libre (site actif)',
+          legendSubstrate: 'Substrat libre',
+          legendES: 'Complexe ES (catalyse)',
+          legendComp: 'Inhibiteur compétitif',
+          legendNonComp: 'Inhibiteur non compétitif',
+          legendProduct: 'Produit (recyclé)',
+          chartTitle: 'Courbe de Saturation de Michaelis-Menten',
+          chartCaption: 'Vitesse (v) en fonction de la concentration en substrat [S]',
+          legendRefCurve: 'Référence (pH 7, 37 °C, sans I)',
+          legendModCurve: 'Courbe modulée actuelle',
+          legendOpPoint: 'État actuel',
+          controlsTitle: 'Contrôles Expérimentaux',
+          clearInhibitors: 'Effacer inhibiteurs',
+          ctrlSubstrate: 'Substrat [S]',
+          ctrlEnzyme: 'Enzyme [E]₀',
+          ctrlPh: 'pH du milieu (optimal ~7,0)',
+          ctrlTemp: 'Température (optimale ~37 °C)',
+          ctrlCompInh: 'Inh. Compétitif',
+          descCompInh: 'Bloque le site actif ; augmente Kₘ,ₐₚ sans changer Vₘₐₓ.',
+          ctrlNonCompInh: 'Inh. Non Compétitif',
+          descNonCompInh: 'Site allostérique (E ou ES) ; réduit Vₘₐₓ,ₐₚ sans modifier Kₘ.',
+          badgeOptimal: 'Optimal',
+          badgeSuboptimal: 'Sous-optimal',
+          badgeAcid: 'Stress acide',
+          badgeBasic: 'Stress basique',
+          badgeCold: 'Cinétique lente',
+          badgeDenat: 'Dénaturation',
+          badgePaused: 'En pause',
+          didacticTag: 'Approche Didactique',
+          didacticTitle: 'Simplification du modèle face au chaos macromoléculaire réel',
+          didacticIntro: 'Cette simulation illustre la cinétique de Michaelis-Menten par des collisions discrètes en 2D. Gardez ces simplifications à l’esprit par rapport à une cellule réelle :',
+          card1Title: '1. Sphères 2D vs. protéines 3D flexibles',
+          card1Body: 'Enzymes et substrats sont modélisés comme des particules rigides dans un plan, sans ajustement induit, dynamique tridimensionnelle ni couches d’hydratation complexes.',
+          card2Title: '2. Comptages discrets vs. approximations continues',
+          card2Body: 'Vous observez des fluctuations stochastiques sur quelques dizaines de particules, alors que l’équation de Michaelis-Menten suppose de grandes populations continues et un état quasi-stationnaire.',
+          card3Title: '3. Courbes idéales de pH et de température',
+          card3Body: 'Le pH et la température suivent des lois paramétriques compactes ; en réalité, plusieurs résidus ionisables de pKₐ distincts, la coopérativité thermique et la dénaturation progressive interviennent.',
+          card4Title: '4. Cytoplasme encombré et compartimentation',
+          card4Body: 'L’intérieur cellulaire est un milieu dense (« macromolecular crowding ») à diffusion contrainte, avec voies couplées, complexes protéiques et concentrations locales hétérogènes.',
+          footerNote: 'Enzyme-Lab · Simulateur Cinétique de Michaelis-Menten',
+          toastReset: 'Simulation réinitialisée aux conditions standards.',
+          toastInhCleared: 'Inhibiteurs retirés de la chambre.',
+          toastCapReached: 'Limite de particules atteinte pour préserver la fluidité.'
+        },
+        en: {
+          appTitle: 'Enzyme-Lab',
+          appBadge: 'Michaelis-Menten',
+          appSubtitle: 'Kinetic simulation of molecular collisions and enzyme inhibition',
+          langLabel: 'Language:',
+          themeDark: 'Dark',
+          themeLight: 'Light',
+          chamberTitle: 'Reaction Chamber (2D)',
+          play: 'Play',
+          pause: 'Pause',
+          step: 'Step',
+          reset: 'Reset',
+          metricFreeE: '[E] Free',
+          metricFreeS: '[S] Free',
+          metricES: '[ES] Complex',
+          metricInh: '[I] Comp / Non-Comp',
+          metricRate: 'Rate v (inst.)',
+          legendEnzyme: 'Free enzyme (active site)',
+          legendSubstrate: 'Free substrate',
+          legendES: 'ES complex (catalysis)',
+          legendComp: 'Competitive inhibitor',
+          legendNonComp: 'Non-competitive inhibitor',
+          legendProduct: 'Product (recycled)',
+          chartTitle: 'Michaelis-Menten Saturation Curve',
+          chartCaption: 'Reaction velocity (v) vs. substrate concentration [S]',
+          legendRefCurve: 'Reference (pH 7, 37 °C, no I)',
+          legendModCurve: 'Current modulated curve',
+          legendOpPoint: 'Current state',
+          controlsTitle: 'Experimental Controls',
+          clearInhibitors: 'Clear inhibitors',
+          ctrlSubstrate: 'Substrate [S]',
+          ctrlEnzyme: 'Enzyme [E]₀',
+          ctrlPh: 'Medium pH (optimal ~7.0)',
+          ctrlTemp: 'Temperature (optimal ~37 °C)',
+          ctrlCompInh: 'Competitive Inh.',
+          descCompInh: 'Blocks active site; raises Kₘ,ₐₚₚ without changing Vₘₐₓ.',
+          ctrlNonCompInh: 'Non-Competitive Inh.',
+          descNonCompInh: 'Allosteric site (E or ES); lowers Vₘₐₓ,ₐₚₚ without changing Kₘ.',
+          badgeOptimal: 'Optimal',
+          badgeSuboptimal: 'Suboptimal',
+          badgeAcid: 'Acid stress',
+          badgeBasic: 'Alkaline stress',
+          badgeCold: 'Slow kinetics',
+          badgeDenat: 'Denaturation',
+          badgePaused: 'Paused',
+          didacticTag: 'Didactic Focus',
+          didacticTitle: 'Model simplification vs. real macromolecular chaos',
+          didacticIntro: 'This simulation illustrates Michaelis-Menten kinetics via discrete 2D collisions. Keep these simplifications in mind compared with a living cell:',
+          card1Title: '1. 2D spheres vs. flexible 3D proteins',
+          card1Body: 'Enzymes and substrates are modeled as rigid 2D particles with simplified geometry, omitting induced fit, full 3D conformational dynamics, and structured hydration shells.',
+          card2Title: '2. Discrete counts vs. continuum assumptions',
+          card2Body: 'Here you see stochastic fluctuations with tens of particles, whereas classical Michaelis-Menten assumes large continuous ensembles and a quasi-steady-state approximation (d[ES]/dt ≈ 0).',
+          card3Title: '3. Idealized pH and temperature curves',
+          card3Body: 'pH and temperature use compact parametric curves; real proteins involve multiple titratable residues with distinct pKₐ values, thermal cooperativity, and gradual unfolding.',
+          card4Title: '4. Crowded cytoplasm and compartmentalization',
+          card4Body: 'Cells are crowded environments with hindered diffusion, coupled metabolic pathways, scaffolding complexes, and local concentrations very different from a dilute cuvette.',
+          footerNote: 'Enzyme-Lab · Michaelis-Menten Kinetics Simulator',
+          toastReset: 'Simulation reset to standard conditions.',
+          toastInhCleared: 'Inhibitors removed from chamber.',
+          toastCapReached: 'Particle cap reached to keep smooth performance.'
+        }
+      };
+
+      // =========================================================================
+      // 2. SIMULATION STATE & BIOCHEMICAL MODEL PARAMETERS
+      // =========================================================================
+      const MAX_TOTAL_PARTICLES = 190;
+      const BASE_KM = 24; // Reference Michaelis constant in substrate particle units
+
+      const state = {
+        lang: 'es',
+        theme: 'dark', // 'dark' | 'light'
+        running: true,
+        ph: 7.0,
+        temperature: 37, // °C
+        simTime: 0,
+        catalysisEventsWindow: [],
+        particles: [],
+        products: [],
+        nextId: 1
+      };
+
+      // DOM References
+      const simCanvas = document.getElementById('simCanvas');
+      const simCtx = simCanvas.getContext('2d');
+      const chartCanvas = document.getElementById('chartCanvas');
+      const chartCtx = chartCanvas.getContext('2d');
+
+      const toastBanner = document.getElementById('toastBanner');
+      const toastText = document.getElementById('toastText');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toastBanner.classList.remove('opacity-0', 'translate-y-2');
+        toastBanner.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.classList.remove('opacity-100', 'translate-y-0');
+          toastBanner.classList.add('opacity-0', 'translate-y-2');
+        }, 2400);
+      }
+
+      function t(key) {
+        return (TRANSLATIONS[state.lang] && TRANSLATIONS[state.lang][key]) || TRANSLATIONS.en[key] || key;
+      }
+
+      function getCssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function applyTheme(nextTheme) {
+        state.theme = nextTheme === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        if (state.theme === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.getElementById('themeIcon').textContent = '☀';
+          document.getElementById('themeLabel').textContent = t('themeLight');
+        } else {
+          document.documentElement.classList.remove('dark');
+          document.getElementById('themeIcon').textContent = '☾';
+          document.getElementById('themeLabel').textContent = t('themeDark');
+        }
+        renderChamber();
+        updateUI();
+      }
+
+      // =========================================================================
+      // 3. BIOCHEMICAL MODULATION FUNCTIONS (pH, Temperature, Inhibitors)
+      // =========================================================================
+
+      /**
+       * Computes pH activity factor (0.12 to 1.0) with an optimum around pH 7.0.
+       */
+      function getPhFactor(ph = state.ph) {
+        const diff = ph - 7.0;
+        const gaussian = Math.exp(-(diff * diff) / (2 * 1.65 * 1.65));
+        return Math.max(0.12, Math.min(1.0, gaussian));
+      }
+
+      /**
+       * Computes thermal activity factor (0.08 to 1.0) with an optimum around 37 °C.
+       */
+      function getTempActivityFactor(temp = state.temperature) {
+        if (temp <= 37) {
+          const norm = (temp - 5) / (37 - 5);
+          return 0.32 + 0.68 * Math.pow(Math.max(0, norm), 1.25);
+        }
+        const excess = Math.max(0, temp - 39);
+        const denat = Math.exp(-Math.pow(excess / 12.5, 2.2));
+        return Math.max(0.08, denat);
+      }
+
+      /**
+       * Thermal speed multiplier: particles move faster as temperature rises.
+       */
+      function getThermalSpeedMultiplier(temp = state.temperature) {
+        return Math.max(0.45, 0.55 + (temp / 37) * 0.55);
+      }
+
+      /**
+       * Combined enzyme catalytic activity fraction (0.05 .. 1.0).
+       */
+      function getEnzymeActivityFraction() {
+        return Math.max(0.05, getPhFactor() * getTempActivityFactor());
+      }
+
+      /**
+       * Counts current populations in the chamber.
+       */
+      function getPopulations() {
+        let freeE = 0;
+        let freeS = 0;
+        let es = 0;
+        let compFree = 0;
+        let compBound = 0;
+        let nonCompFree = 0;
+        let nonCompBound = 0;
+
+        for (const p of state.particles) {
+          if (p.type === 'E') {
+            if (p.boundSubstrateId !== null) {
+              es++;
+            } else {
+              freeE++;
+            }
+          } else if (p.type === 'S') {
+            if (p.boundEnzymeId === null) {
+              freeS++;
+            }
+          } else if (p.type === 'IC') {
+            if (p.boundEnzymeId !== null) {
+              compBound++;
+            } else {
+              compFree++;
+            }
+          } else if (p.type === 'INC') {
+            if (p.boundEnzymeId !== null) {
+              nonCompBound++;
+            } else {
+              nonCompFree++;
+            }
+          }
+        }
+
+        const totalE = freeE + es;
+        const totalS = freeS + es;
+        const totalComp = compFree + compBound;
+        const totalNonComp = nonCompFree + nonCompBound;
+
+        return {
+          freeE,
+          freeS,
+          es,
+          totalE,
+          totalS,
+          totalComp,
+          totalNonComp,
+          compFree,
+          nonCompFree
+        };
+      }
+
+      /**
+       * Computes apparent Vmax and apparent Km for the Michaelis-Menten curve.
+       */
+      function getApparentKineticParams(pops = getPopulations()) {
+        const activity = getEnzymeActivityFraction();
+        const baseVmax = pops.totalE * 0.65 * activity;
+
+        const kiNonComp = 8.0;
+        const nonCompFactor = 1 + pops.totalNonComp / kiNonComp;
+        const vmaxApp = baseVmax / nonCompFactor;
+
+        const kiComp = 7.5;
+        const compFactor = 1 + pops.totalComp / kiComp;
+        const kmApp = BASE_KM * compFactor;
+
+        return {
+          vmaxRef: pops.totalE * 0.65,
+          kmRef: BASE_KM,
+          vmaxApp,
+          kmApp,
+          activity
+        };
+      }
+
+      // =========================================================================
+      // 4. PARTICLE CREATION & PHYSICS ENGINE
+      // =========================================================================
+      function getCanvasSize() {
+        const rect = simCanvas.getBoundingClientRect();
+        return {
+          width: Math.max(240, rect.width || 600),
+          height: Math.max(220, rect.height || 380)
+        };
+      }
+
+      function randomVelocity(speedScale = 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const baseSpeed = (48 + Math.random() * 42) * speedScale * getThermalSpeedMultiplier();
+        return {
+          vx: Math.cos(angle) * baseSpeed,
+          vy: Math.sin(angle) * baseSpeed
+        };
+      }
+
+      function createParticle(type) {
+        const { width, height } = getCanvasSize();
+        const radius = type === 'E' ? 13 : type === 'S' ? 6.5 : 7.5;
+        const margin = radius + 6;
+        const x = margin + Math.random() * Math.max(10, width - margin * 2);
+        const y = margin + Math.random() * Math.max(10, height - margin * 2);
+        const vel = randomVelocity(type === 'E' ? 0.65 : 1.05);
+
+        return {
+          id: state.nextId++,
+          type, // 'E' | 'S' | 'IC' | 'INC'
+          x,
+          y,
+          vx: vel.vx,
+          vy: vel.vy,
+          radius,
+          angle: Math.random() * Math.PI * 2,
+          boundSubstrateId: null,
+          boundEnzymeId: null,
+          catalysisProgress: 0,
+          catalysisDuration: 1.1,
+          inhibitedCompetitive: false,
+          inhibitedNonCompetitive: false,
+          bindCooldown: 0
+        };
+      }
+
+      function addParticles(type, count) {
+        let added = 0;
+        for (let i = 0; i < count; i++) {
+          if (state.particles.length >= MAX_TOTAL_PARTICLES) {
+            showToast(t('toastCapReached'));
+            break;
+          }
+          state.particles.push(createParticle(type));
+          added++;
+        }
+        updateUI();
+        return added;
+      }
+
+      function removeParticlesOfType(type, countOrAll) {
+        if (countOrAll === 'all') {
+          for (const p of state.particles) {
+            if (type === 'IC' && p.type === 'IC' && p.boundEnzymeId !== null) {
+              const enz = state.particles.find(e => e.id === p.boundEnzymeId);
+              if (enz) enz.inhibitedCompetitive = false;
+            }
+            if (type === 'INC' && p.type === 'INC' && p.boundEnzymeId !== null) {
+              const enz = state.particles.find(e => e.id === p.boundEnzymeId);
+              if (enz) enz.inhibitedNonCompetitive = false;
+            }
+            if (type === 'E' && p.type === 'E' && p.boundSubstrateId !== null) {
+              const sub = state.particles.find(s => s.id === p.boundSubstrateId);
+              if (sub) sub.boundEnzymeId = null;
+            }
+            if (type === 'S' && p.type === 'S' && p.boundEnzymeId !== null) {
+              const enz = state.particles.find(e => e.id === p.boundEnzymeId);
+              if (enz) {
+                enz.boundSubstrateId = null;
+                enz.catalysisProgress = 0;
+              }
+            }
+          }
+          state.particles = state.particles.filter(p => p.type !== type);
+          updateUI();
+          return;
+        }
+
+        let removed = 0;
+        for (let i = state.particles.length - 1; i >= 0 && removed < countOrAll; i--) {
+          const p = state.particles[i];
+          if (p.type === type) {
+            if (p.type === 'IC' && p.boundEnzymeId !== null) {
+              const enz = state.particles.find(e => e.id === p.boundEnzymeId);
+              if (enz) enz.inhibitedCompetitive = false;
+            }
+            if (p.type === 'INC' && p.boundEnzymeId !== null) {
+              const enz = state.particles.find(e => e.id === p.boundEnzymeId);
+              if (enz) enz.inhibitedNonCompetitive = false;
+            }
+            state.particles.splice(i, 1);
+            removed++;
+          }
+        }
+        updateUI();
+      }
+
+      function findParticleById(id) {
+        return state.particles.find(p => p.id === id) || null;
+      }
+
+      /**
+       * Advances the physics and biochemical reactions by `dt` seconds.
+       */
+      function stepSimulation(dt) {
+        const clampedDt = Math.min(0.05, Math.max(0.001, dt));
+        state.simTime += clampedDt;
+
+        const { width, height } = getCanvasSize();
+        const speedMult = getThermalSpeedMultiplier();
+        const activity = getEnzymeActivityFraction();
+
+        // 1. Move free particles & bounce off walls
+        for (const p of state.particles) {
+          if (p.bindCooldown > 0) {
+            p.bindCooldown = Math.max(0, p.bindCooldown - clampedDt);
+          }
+
+          if (p.boundEnzymeId !== null) {
+            const host = findParticleById(p.boundEnzymeId);
+            if (host) {
+              if (p.type === 'S') {
+                p.x = host.x + Math.cos(host.angle) * (host.radius * 0.45);
+                p.y = host.y + Math.sin(host.angle) * (host.radius * 0.45);
+              } else if (p.type === 'IC') {
+                p.x = host.x + Math.cos(host.angle) * (host.radius * 0.72);
+                p.y = host.y + Math.sin(host.angle) * (host.radius * 0.72);
+              } else if (p.type === 'INC') {
+                p.x = host.x - Math.cos(host.angle) * (host.radius * 0.85);
+                p.y = host.y - Math.sin(host.angle) * (host.radius * 0.85);
+              }
+              continue;
+            } else {
+              p.boundEnzymeId = null;
+            }
+          }
+
+          const currentSpeed = Math.hypot(p.vx, p.vy) || 1;
+          const targetSpeed = (p.type === 'E' ? 52 : 86) * speedMult;
+          const blendedSpeed = currentSpeed + (targetSpeed - currentSpeed) * 0.08;
+          p.vx = (p.vx / currentSpeed) * blendedSpeed;
+          p.vy = (p.vy / currentSpeed) * blendedSpeed;
+
+          p.x += p.vx * clampedDt;
+          p.y += p.vy * clampedDt;
+          p.angle += (p.type === 'E' ? 0.6 : 1.4) * speedMult * clampedDt;
+
+          if (p.x - p.radius < 2) {
+            p.x = 2 + p.radius;
+            p.vx = Math.abs(p.vx);
+          } else if (p.x + p.radius > width - 2) {
+            p.x = width - 2 - p.radius;
+            p.vx = -Math.abs(p.vx);
+          }
+
+          if (p.y - p.radius < 2) {
+            p.y = 2 + p.radius;
+            p.vy = Math.abs(p.vy);
+          } else if (p.y + p.radius > height - 2) {
+            p.y = height - 2 - p.radius;
+            p.vy = -Math.abs(p.vy);
+          }
+        }
+
+        // 2. Check collisions & binding events between free particles and enzymes
+        for (const e of state.particles) {
+          if (e.type !== 'E') continue;
+
+          for (const other of state.particles) {
+            if (other.id === e.id || other.boundEnzymeId !== null) continue;
+            if (other.type !== 'S' && other.type !== 'IC' && other.type !== 'INC') continue;
+
+            const dx = other.x - e.x;
+            const dy = other.y - e.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = e.radius + other.radius;
+
+            if (dist < minDist) {
+              const nx = dist > 0.001 ? dx / dist : 1;
+              const ny = dist > 0.001 ? dy / dist : 0;
+              const overlap = (minDist - dist) * 0.5;
+              if (e.boundSubstrateId === null) {
+                e.x -= nx * overlap;
+                e.y -= ny * overlap;
+              }
+              other.x += nx * overlap;
+              other.y += ny * overlap;
+
+              const rvx = other.vx - e.vx;
+              const rvy = other.vy - e.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+              if (velAlongNormal < 0) {
+                const impulse = -velAlongNormal * 0.85;
+                other.vx += impulse * nx;
+                other.vy += impulse * ny;
+                if (e.boundSubstrateId === null) {
+                  e.vx -= impulse * nx * 0.4;
+                  e.vy -= impulse * ny * 0.4;
+                }
+              }
+
+              if (e.bindCooldown > 0 || other.bindCooldown > 0) continue;
+
+              // Case A: Free Substrate colliding with Free Enzyme
+              if (
+                other.type === 'S' &&
+                e.boundSubstrateId === null &&
+                !e.inhibitedCompetitive
+              ) {
+                const bindProb = 0.55 * Math.max(0.2, activity);
+                if (Math.random() < bindProb) {
+                  e.boundSubstrateId = other.id;
+                  other.boundEnzymeId = e.id;
+                  e.catalysisProgress = 0;
+                  e.vx *= 0.65;
+                  e.vy *= 0.65;
+                } else {
+                  other.bindCooldown = 0.25;
+                }
+              }
+
+              // Case B: Competitive Inhibitor colliding with Free Enzyme (active site)
+              else if (
+                other.type === 'IC' &&
+                e.boundSubstrateId === null &&
+                !e.inhibitedCompetitive
+              ) {
+                if (Math.random() < 0.45) {
+                  e.inhibitedCompetitive = true;
+                  other.boundEnzymeId = e.id;
+                  other.bindCooldown = 1.6 + Math.random() * 1.4;
+                } else {
+                  other.bindCooldown = 0.25;
+                }
+              }
+
+              // Case C: Non-competitive Inhibitor colliding with Enzyme (E or ES)
+              else if (other.type === 'INC' && !e.inhibitedNonCompetitive) {
+                if (Math.random() < 0.42) {
+                  e.inhibitedNonCompetitive = true;
+                  other.boundEnzymeId = e.id;
+                  other.bindCooldown = 1.8 + Math.random() * 1.4;
+                } else {
+                  other.bindCooldown = 0.25;
+                }
+              }
+            }
+          }
+        }
+
+        // 3. Advance catalysis in ES complexes & reversible unbinding of inhibitors
+        for (const p of state.particles) {
+          if (p.type === 'E' && p.boundSubstrateId !== null) {
+            const sub = findParticleById(p.boundSubstrateId);
+            if (!sub) {
+              p.boundSubstrateId = null;
+              p.catalysisProgress = 0;
+              continue;
+            }
+
+            const nonCompPenalty = p.inhibitedNonCompetitive ? 0.08 : 1.0;
+            const rateFactor = Math.max(0.05, activity) * nonCompPenalty;
+            p.catalysisProgress += (clampedDt / p.catalysisDuration) * rateFactor;
+
+            if (p.catalysisProgress >= 1.0) {
+              state.products.push({
+                x: sub.x,
+                y: sub.y,
+                vx: (Math.random() - 0.5) * 45,
+                vy: (Math.random() - 0.5) * 45 - 12,
+                alpha: 1.0,
+                radius: 4.5
+              });
+
+              sub.boundEnzymeId = null;
+              sub.bindCooldown = 0.45;
+              const v = randomVelocity(1.1);
+              sub.vx = v.vx;
+              sub.vy = v.vy;
+
+              p.boundSubstrateId = null;
+              p.catalysisProgress = 0;
+              p.bindCooldown = 0.2;
+
+              state.catalysisEventsWindow.push(state.simTime);
+            }
+          }
+
+          if ((p.type === 'IC' || p.type === 'INC') && p.boundEnzymeId !== null && p.bindCooldown <= 0) {
+            const host = findParticleById(p.boundEnzymeId);
+            if (host) {
+              if (p.type === 'IC') host.inhibitedCompetitive = false;
+              if (p.type === 'INC') host.inhibitedNonCompetitive = false;
+              const v = randomVelocity(1.0);
+              p.x = host.x + (Math.random() - 0.5) * 24;
+              p.y = host.y + (Math.random() - 0.5) * 24;
+              p.vx = v.vx;
+              p.vy = v.vy;
+              p.bindCooldown = 0.45;
+            }
+            p.boundEnzymeId = null;
+          }
+        }
+
+        // 4. Update & fade product particles
+        for (let i = state.products.length - 1; i >= 0; i--) {
+          const pr = state.products[i];
+          pr.x += pr.vx * clampedDt;
+          pr.y += pr.vy * clampedDt;
+          pr.alpha -= clampedDt * 0.85;
+          if (pr.alpha <= 0) {
+            state.products.splice(i, 1);
+          }
+        }
+
+        state.catalysisEventsWindow = state.catalysisEventsWindow.filter(ts => state.simTime - ts <= 2.0);
+      }
+
+      // =========================================================================
+      // 5. CANVAS RENDERING (NEON GEODESIC CHAMBER & MICHAELIS-MENTEN CURVE)
+      // =========================================================================
+      function resizeCanvasToDisplaySize(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const targetW = Math.max(1, Math.round(rect.width * dpr));
+        const targetH = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        return { dpr, cssWidth: rect.width, cssHeight: rect.height };
+      }
+
+      /**
+       * Renders the 2D reaction chamber with a neon-glowing geodesic/grid lattice
+       * using ctx.shadowBlur and ctx.shadowColor tuned for both dark and light modes.
+       */
+      function renderChamber() {
+        const { dpr, cssWidth, cssHeight } = resizeCanvasToDisplaySize(simCanvas);
+        simCtx.save();
+        simCtx.scale(dpr, dpr);
+
+        simCtx.clearRect(0, 0, cssWidth, cssHeight);
+
+        const primaryStroke = getCssVar('--geo-primary-stroke') || 'rgba(34, 211, 238, 0.25)';
+        const primaryGlow = getCssVar('--geo-primary-glow') || 'rgba(34, 211, 238, 0.68)';
+        const secondaryStroke = getCssVar('--geo-secondary-stroke') || 'rgba(129, 140, 248, 0.16)';
+        const secondaryGlow = getCssVar('--geo-secondary-glow') || 'rgba(129, 140, 248, 0.48)';
+
+        // --- Neon Geodesic Lattice Pass ---
+        simCtx.save();
+        simCtx.strokeStyle = primaryStroke;
+        simCtx.lineWidth = state.theme === 'dark' ? 1 : 1.15;
+        simCtx.shadowColor = primaryGlow;
+        simCtx.shadowBlur = state.theme === 'dark' ? 11 : 7;
+
+        const cellSize = 36;
+        const cols = Math.ceil(cssWidth / cellSize) + 1;
+        const rows = Math.ceil(cssHeight / cellSize) + 1;
+
+        for (let c = 0; c <= cols; c++) {
+          const x = c * cellSize;
+          simCtx.beginPath();
+          simCtx.moveTo(x, 0);
+          simCtx.lineTo(x, cssHeight);
+          simCtx.stroke();
+        }
+        for (let r = 0; r <= rows; r++) {
+          const y = r * cellSize;
+          simCtx.beginPath();
+          simCtx.moveTo(0, y);
+          simCtx.lineTo(cssWidth, y);
+          simCtx.stroke();
+        }
+
+        simCtx.strokeStyle = secondaryStroke;
+        simCtx.shadowColor = secondaryGlow;
+        simCtx.shadowBlur = state.theme === 'dark' ? 8 : 5;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x0 = c * cellSize;
+            const y0 = r * cellSize;
+            const x1 = x0 + cellSize;
+            const y1 = y0 + cellSize;
+            simCtx.beginPath();
+            if ((r + c) % 2 === 0) {
+              simCtx.moveTo(x0, y0);
+              simCtx.lineTo(x1, y1);
+            } else {
+              simCtx.moveTo(x1, y0);
+              simCtx.lineTo(x0, y1);
+            }
+            simCtx.stroke();
+          }
+        }
+        simCtx.restore();
+        simCtx.shadowBlur = 0;
+
+        // Draw fading product particles first
+        for (const pr of state.products) {
+          simCtx.save();
+          simCtx.globalAlpha = Math.max(0, pr.alpha);
+          simCtx.fillStyle = '#38bdf8';
+          simCtx.strokeStyle = '#bae6fd';
+          simCtx.lineWidth = 1.2;
+          simCtx.beginPath();
+          simCtx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
+          simCtx.fill();
+          simCtx.stroke();
+          simCtx.restore();
+        }
+
+        // Draw Enzymes ('E')
+        for (const p of state.particles) {
+          if (p.type !== 'E') continue;
+          const isES = p.boundSubstrateId !== null;
+          const isDenatLow = getEnzymeActivityFraction() < 0.35;
+
+          simCtx.save();
+          simCtx.translate(p.x, p.y);
+          simCtx.rotate(p.angle);
+
+          if (isES) {
+            const pulse = 1 + 0.14 * Math.sin(p.catalysisProgress * Math.PI * 4);
+            simCtx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+            simCtx.beginPath();
+            simCtx.arc(0, 0, p.radius * 1.32 * pulse, 0, Math.PI * 2);
+            simCtx.fill();
+          }
+
+          const cleftHalfAngle = 0.55;
+          simCtx.fillStyle = isES ? '#f59e0b' : (p.inhibitedNonCompetitive ? '#818cf8' : '#6366f1');
+          simCtx.strokeStyle = isES ? '#fde68a' : '#c7d2fe';
+          simCtx.lineWidth = isDenatLow ? 2.1 : 1.5;
+          if (isDenatLow) {
+            simCtx.setLineDash([3, 2]);
+          }
+
+          simCtx.beginPath();
+          simCtx.moveTo(0, 0);
+          simCtx.arc(0, 0, p.radius, cleftHalfAngle, Math.PI * 2 - cleftHalfAngle);
+          simCtx.closePath();
+          simCtx.fill();
+          simCtx.stroke();
+          simCtx.setLineDash([]);
+
+          if (isES) {
+            simCtx.strokeStyle = '#fef3c7';
+            simCtx.lineWidth = 2.2;
+            simCtx.beginPath();
+            simCtx.arc(0, 0, p.radius * 0.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.catalysisProgress);
+            simCtx.stroke();
+          }
+
+          simCtx.fillStyle = p.inhibitedNonCompetitive ? '#e879f9' : 'rgba(255,255,255,0.75)';
+          simCtx.beginPath();
+          simCtx.arc(-p.radius * 0.72, 0, 2.6, 0, Math.PI * 2);
+          simCtx.fill();
+
+          simCtx.restore();
+        }
+
+        // Draw Free & Bound Substrates ('S')
+        for (const p of state.particles) {
+          if (p.type !== 'S') continue;
+          const bound = p.boundEnzymeId !== null;
+          simCtx.save();
+          simCtx.fillStyle = bound ? '#fbbf24' : '#2dd4bf';
+          simCtx.strokeStyle = bound ? '#fef08a' : '#99f6e4';
+          simCtx.lineWidth = 1.4;
+          simCtx.beginPath();
+          simCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          simCtx.fill();
+          simCtx.stroke();
+          simCtx.restore();
+        }
+
+        // Draw Competitive Inhibitors ('IC' -> diamond/rhombus)
+        for (const p of state.particles) {
+          if (p.type !== 'IC') continue;
+          simCtx.save();
+          simCtx.translate(p.x, p.y);
+          simCtx.rotate(Math.PI / 4);
+          simCtx.fillStyle = '#f43f5e';
+          simCtx.strokeStyle = '#fecdd3';
+          simCtx.lineWidth = 1.4;
+          const s = p.radius * 1.15;
+          simCtx.fillRect(-s / 2, -s / 2, s, s);
+          simCtx.strokeRect(-s / 2, -s / 2, s, s);
+          simCtx.restore();
+        }
+
+        // Draw Non-Competitive Inhibitors ('INC' -> square)
+        for (const p of state.particles) {
+          if (p.type !== 'INC') continue;
+          simCtx.save();
+          simCtx.translate(p.x, p.y);
+          simCtx.fillStyle = '#a855f7';
+          simCtx.strokeStyle = '#e9d5ff';
+          simCtx.lineWidth = 1.4;
+          const s = p.radius * 1.2;
+          simCtx.fillRect(-s / 2, -s / 2, s, s);
+          simCtx.strokeRect(-s / 2, -s / 2, s, s);
+          simCtx.restore();
+        }
+
+        simCtx.restore();
+      }
+
+      /**
+       * Renders the real-time Michaelis-Menten saturation curve (v vs [S]) adapted to theme.
+       */
+      function renderChart(pops, params) {
+        const { dpr, cssWidth, cssHeight } = resizeCanvasToDisplaySize(chartCanvas);
+        chartCtx.save();
+        chartCtx.scale(dpr, dpr);
+        chartCtx.clearRect(0, 0, cssWidth, cssHeight);
+
+        const pad = { top: 14, right: 16, bottom: 28, left: 38 };
+        const plotW = Math.max(40, cssWidth - pad.left - pad.right);
+        const plotH = Math.max(40, cssHeight - pad.top - pad.bottom);
+
+        const maxS = 80;
+        const maxV = Math.max(8, params.vmaxRef * 1.15, 10);
+
+        const xForS = (s) => pad.left + (Math.min(s, maxS) / maxS) * plotW;
+        const yForV = (v) => pad.top + plotH - (Math.min(v, maxV) / maxV) * plotH;
+
+        const gridColor = getCssVar('--chart-grid') || 'rgba(148, 163, 184, 0.14)';
+        const axisColor = getCssVar('--chart-axis') || '#475569';
+        const labelColor = getCssVar('--chart-label') || '#94a3b8';
+        const refColor = getCssVar('--chart-ref') || '#64748b';
+        const curveColor = getCssVar('--chart-curve') || '#22d3ee';
+        const curveGlow = getCssVar('--chart-glow') || 'rgba(34, 211, 238, 0.48)';
+
+        chartCtx.strokeStyle = gridColor;
+        chartCtx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const y = pad.top + (plotH * i) / 4;
+          chartCtx.beginPath();
+          chartCtx.moveTo(pad.left, y);
+          chartCtx.lineTo(pad.left + plotW, y);
+          chartCtx.stroke();
+        }
+
+        chartCtx.strokeStyle = axisColor;
+        chartCtx.lineWidth = 1.25;
+        chartCtx.beginPath();
+        chartCtx.moveTo(pad.left, pad.top);
+        chartCtx.lineTo(pad.left, pad.top + plotH);
+        chartCtx.lineTo(pad.left + plotW, pad.top + plotH);
+        chartCtx.stroke();
+
+        const monoFont = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+        chartCtx.fillStyle = labelColor;
+        chartCtx.font = `10px ${monoFont}`;
+        chartCtx.textAlign = 'center';
+        chartCtx.fillText('[S]', pad.left + plotW / 2, cssHeight - 5);
+        chartCtx.fillText('0', pad.left, pad.top + plotH + 12);
+        chartCtx.fillText(String(maxS), pad.left + plotW, pad.top + plotH + 12);
+
+        chartCtx.save();
+        chartCtx.translate(11, pad.top + plotH / 2);
+        chartCtx.rotate(-Math.PI / 2);
+        chartCtx.textAlign = 'center';
+        chartCtx.fillText('v', 0, 0);
+        chartCtx.restore();
+
+        // Reference curve
+        if (params.vmaxRef > 0) {
+          chartCtx.save();
+          chartCtx.strokeStyle = refColor;
+          chartCtx.lineWidth = 1.5;
+          chartCtx.setLineDash([4, 4]);
+          chartCtx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const s = (i / 60) * maxS;
+            const v = (params.vmaxRef * s) / (params.kmRef + s);
+            const px = xForS(s);
+            const py = yForV(v);
+            if (i === 0) chartCtx.moveTo(px, py);
+            else chartCtx.lineTo(px, py);
+          }
+          chartCtx.stroke();
+          chartCtx.restore();
+        }
+
+        // Modulated curve
+        if (params.vmaxApp > 0 && params.kmApp > 0) {
+          chartCtx.save();
+          chartCtx.strokeStyle = curveColor;
+          chartCtx.shadowColor = curveGlow;
+          chartCtx.shadowBlur = 6;
+          chartCtx.lineWidth = 2.2;
+          chartCtx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const s = (i / 60) * maxS;
+            const v = (params.vmaxApp * s) / (params.kmApp + s);
+            const px = xForS(s);
+            const py = yForV(v);
+            if (i === 0) chartCtx.moveTo(px, py);
+            else chartCtx.lineTo(px, py);
+          }
+          chartCtx.stroke();
+          chartCtx.shadowBlur = 0;
+
+          const halfV = params.vmaxApp * 0.5;
+          if (params.kmApp <= maxS && halfV <= maxV) {
+            const kmX = xForS(params.kmApp);
+            const hvY = yForV(halfV);
+            chartCtx.strokeStyle = 'rgba(129, 140, 248, 0.55)';
+            chartCtx.lineWidth = 1;
+            chartCtx.setLineDash([2, 3]);
+            chartCtx.beginPath();
+            chartCtx.moveTo(kmX, yForV(0));
+            chartCtx.lineTo(kmX, hvY);
+            chartCtx.lineTo(pad.left, hvY);
+            chartCtx.stroke();
+            chartCtx.setLineDash([]);
+
+            chartCtx.fillStyle = labelColor;
+            chartCtx.font = `10px ${monoFont}`;
+            chartCtx.textAlign = 'left';
+            chartCtx.fillText('Km', Math.min(kmX + 3, pad.left + plotW - 22), yForV(0) - 4);
+          }
+          chartCtx.restore();
+        }
+
+        // Current operating point marker
+        const currentS = Math.min(maxS, pops.totalS);
+        const predictedV =
+          params.vmaxApp > 0 && params.kmApp > 0
+            ? (params.vmaxApp * pops.totalS) / (params.kmApp + pops.totalS)
+            : 0;
+        const dotX = xForS(currentS);
+        const dotY = yForV(predictedV);
+
+        chartCtx.save();
+        chartCtx.fillStyle = '#fbbf24';
+        chartCtx.strokeStyle = state.theme === 'dark' ? '#f8fafc' : '#0f172a';
+        chartCtx.lineWidth = 1.6;
+        chartCtx.beginPath();
+        chartCtx.arc(dotX, dotY, 5.5, 0, Math.PI * 2);
+        chartCtx.fill();
+        chartCtx.stroke();
+        chartCtx.restore();
+
+        chartCtx.restore();
+      }
+
+      // =========================================================================
+      // 6. UI SYNCHRONIZATION & LOCALIZATION UPDATES
+      // =========================================================================
+      function getEnvironmentBadgeInfo() {
+        if (!state.running) {
+          return { text: t('badgePaused'), cls: 'bg-slate-900 text-slate-300 border-slate-600' };
+        }
+        if (state.temperature >= 48) {
+          return { text: t('badgeDenat'), cls: 'bg-rose-950/80 text-rose-300 border-rose-500/35' };
+        }
+        if (state.ph < 5.2) {
+          return { text: t('badgeAcid'), cls: 'bg-amber-950/80 text-amber-300 border-amber-500/35' };
+        }
+        if (state.ph > 8.8) {
+          return { text: t('badgeBasic'), cls: 'bg-amber-950/80 text-amber-300 border-amber-500/35' };
+        }
+        if (state.temperature <= 14) {
+          return { text: t('badgeCold'), cls: 'bg-sky-950/80 text-sky-300 border-sky-500/35' };
+        }
+        const act = getEnzymeActivityFraction();
+        if (act >= 0.8) {
+          return { text: t('badgeOptimal'), cls: 'bg-emerald-950/80 text-emerald-300 border-emerald-500/35' };
+        }
+        return { text: t('badgeSuboptimal'), cls: 'bg-amber-950/80 text-amber-300 border-amber-500/35' };
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = state.lang;
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          el.textContent = t(key);
+        });
+
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-lang-btn') === state.lang;
+          btn.className = active
+            ? 'lang-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 transition-all cursor-pointer'
+            : 'lang-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-100 border border-transparent transition-all cursor-pointer';
+        });
+
+        document.getElementById('btnPlayPause').textContent = state.running ? t('pause') : t('play');
+        document.getElementById('btnStep').textContent = t('step');
+        document.getElementById('btnReset').textContent = t('reset');
+        document.getElementById('btnClearInhibitors').textContent = t('clearInhibitors');
+        if (state.theme === 'dark') {
+          document.getElementById('themeIcon').textContent = '☀';
+          document.getElementById('themeLabel').textContent = t('themeLight');
+        } else {
+          document.getElementById('themeIcon').textContent = '☾';
+          document.getElementById('themeLabel').textContent = t('themeDark');
+        }
+
+        updateUI();
+      }
+
+      function updateUI() {
+        const pops = getPopulations();
+        const params = getApparentKineticParams(pops);
+
+        const instRate = state.catalysisEventsWindow.length / 2.0;
+
+        document.getElementById('statFreeE').textContent = String(pops.freeE);
+        document.getElementById('statFreeS').textContent = String(pops.freeS);
+        document.getElementById('statES').textContent = String(pops.es);
+        document.getElementById('statInh').textContent = `${pops.totalComp} / ${pops.totalNonComp}`;
+        document.getElementById('statRate').textContent = instRate.toFixed(2);
+        document.getElementById('statActivity').textContent = `act: ${Math.round(params.activity * 100)}%`;
+
+        document.getElementById('countSubstrateLabel').textContent = String(pops.totalS);
+        document.getElementById('countEnzymeLabel').textContent = String(pops.totalE);
+        document.getElementById('countCompLabel').textContent = String(pops.totalComp);
+        document.getElementById('countNonCompLabel').textContent = String(pops.totalNonComp);
+
+        document.getElementById('phValue').textContent = state.ph.toFixed(1);
+        document.getElementById('tempValue').textContent = `${state.temperature} °C`;
+
+        document.getElementById('valVmaxApp').textContent = params.vmaxApp.toFixed(1);
+        document.getElementById('valKmApp').textContent = params.kmApp.toFixed(1);
+
+        const badgeInfo = getEnvironmentBadgeInfo();
+        const envBadge = document.getElementById('envStatusBadge');
+        envBadge.textContent = badgeInfo.text;
+        envBadge.className = `text-[11px] font-medium px-2 py-0.5 rounded-full border ${badgeInfo.cls}`;
+
+        const phBadge = document.getElementById('phBadge');
+        if (Math.abs(state.ph - 7.0) <= 0.6) {
+          phBadge.textContent = t('badgeOptimal');
+          phBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/35';
+        } else if (state.ph < 7.0) {
+          phBadge.textContent = t('badgeAcid');
+          phBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-500/35';
+        } else {
+          phBadge.textContent = t('badgeBasic');
+          phBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-500/35';
+        }
+
+        const tempBadge = document.getElementById('tempBadge');
+        if (state.temperature >= 48) {
+          tempBadge.textContent = t('badgeDenat');
+          tempBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-950/80 text-rose-300 border border-rose-500/35';
+        } else if (state.temperature >= 32 && state.temperature <= 41) {
+          tempBadge.textContent = t('badgeOptimal');
+          tempBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/35';
+        } else if (state.temperature < 32) {
+          tempBadge.textContent = t('badgeCold');
+          tempBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-950/80 text-sky-300 border border-sky-500/35';
+        } else {
+          tempBadge.textContent = t('badgeSuboptimal');
+          tempBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-500/35';
+        }
+
+        const statusDot = document.getElementById('statusDot');
+        statusDot.className = state.running
+          ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse'
+          : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+
+        renderChart(pops, params);
+      }
+
+      // =========================================================================
+      // 7. INITIALIZATION, EVENTS & ANIMATION LOOP
+      // =========================================================================
+      function seedInitialChamber() {
+        state.particles = [];
+        state.products = [];
+        state.catalysisEventsWindow = [];
+        state.ph = 7.0;
+        state.temperature = 37;
+        document.getElementById('phSlider').value = '7.0';
+        document.getElementById('tempSlider').value = '37';
+
+        addParticles('E', 8);
+        addParticles('S', 22);
+        updateUI();
+      }
+
+      function bindEvents() {
+        document.getElementById('btnThemeToggle').addEventListener('click', () => {
+          applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const chosen = btn.getAttribute('data-lang-btn');
+            if (TRANSLATIONS[chosen]) {
+              state.lang = chosen;
+              applyLanguage();
+            }
+          });
+        });
+
+        document.getElementById('btnPlayPause').addEventListener('click', () => {
+          state.running = !state.running;
+          document.getElementById('btnPlayPause').textContent = state.running ? t('pause') : t('play');
+          updateUI();
+        });
+
+        document.getElementById('btnStep').addEventListener('click', () => {
+          state.running = false;
+          document.getElementById('btnPlayPause').textContent = t('play');
+          stepSimulation(0.05);
+          renderChamber();
+          updateUI();
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+          seedInitialChamber();
+          showToast(t('toastReset'));
+        });
+
+        document.querySelectorAll('[data-add-s]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            addParticles('S', Number(btn.getAttribute('data-add-s')));
+          });
+        });
+        document.querySelector('[data-clear-s]').addEventListener('click', () => {
+          removeParticlesOfType('S', 'all');
+        });
+
+        document.querySelectorAll('[data-add-e]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            addParticles('E', Number(btn.getAttribute('data-add-e')));
+          });
+        });
+        document.querySelector('[data-clear-e]').addEventListener('click', () => {
+          removeParticlesOfType('E', 'all');
+        });
+
+        document.getElementById('phSlider').addEventListener('input', (e) => {
+          state.ph = parseFloat(e.target.value);
+          updateUI();
+        });
+
+        document.getElementById('tempSlider').addEventListener('input', (e) => {
+          state.temperature = parseInt(e.target.value, 10);
+          updateUI();
+        });
+
+        document.getElementById('btnAddComp').addEventListener('click', () => addParticles('IC', 4));
+        document.getElementById('btnSubComp').addEventListener('click', () => removeParticlesOfType('IC', 4));
+        document.getElementById('btnAddNonComp').addEventListener('click', () => addParticles('INC', 4));
+        document.getElementById('btnSubNonComp').addEventListener('click', () => removeParticlesOfType('INC', 4));
+        document.getElementById('btnClearInhibitors').addEventListener('click', () => {
+          removeParticlesOfType('IC', 'all');
+          removeParticlesOfType('INC', 'all');
+          showToast(t('toastInhCleared'));
+        });
+
+        window.addEventListener('resize', () => {
+          const { width, height } = getCanvasSize();
+          for (const p of state.particles) {
+            p.x = Math.min(Math.max(p.x, p.radius + 2), Math.max(p.radius + 4, width - p.radius - 2));
+            p.y = Math.min(Math.max(p.y, p.radius + 2), Math.max(p.radius + 4, height - p.radius - 2));
+          }
+          renderChamber();
+          updateUI();
+        });
+      }
+
+      let lastFrameTime = performance.now();
+      let uiSyncAccumulator = 0;
+
+      function loop(now) {
+        const dt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+
+        if (state.running) {
+          stepSimulation(dt);
+          uiSyncAccumulator += dt;
+          if (uiSyncAccumulator >= 0.12) {
+            uiSyncAccumulator = 0;
+            updateUI();
+          }
+        }
+
+        renderChamber();
+        requestAnimationFrame(loop);
+      }
+
+      // Boot application
+      bindEvents();
+      seedInitialChamber();
+      applyLanguage();
+      applyTheme(state.theme);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
